@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { getConversation, saveConversation } from "./api";
-import { getMoodClass } from "./voiceStyles";
+import { getCharacterConversations, getConversation, saveConversation } from "./api";
+import { getStyleId, getMoodClass, voiceSpeakers, styleLabels, getTTSMode } from "./voiceStyles";
 
 const API_KEY = import.meta.env.VITE_GROQ_API_KEY;
 const API_BASE = "https://api.groq.com/openai/v1";
@@ -27,6 +27,13 @@ export default function Chat({ character, user, onBack }) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [displayedText, setDisplayedText] = useState("");
   const [mood, setMood] = useState("normal");
+  const [showVoicePanel, setShowVoicePanel] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyList, setHistoryList] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
+  const [voiceMode2, setVoiceMode2] = useState("auto");
+  const [forcedSpeaker, setForcedSpeaker] = useState(character.uuid);
+  const [ttsEngine, setTtsEngine] = useState("voicevox");
   const apiKey = API_KEY;
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -53,17 +60,34 @@ export default function Chat({ character, user, onBack }) {
   }, [messages.length]);
 
   useEffect(() => {
-    getConversation(character.uuid).then((data) => {
-      if (data.conversation?.messages?.length) {
-        setMessages(data.conversation.messages);
+    getCharacterConversations(character.uuid).then((data) => {
+      if (data.conversations?.length) {
+        const latest = data.conversations[0];
+        setHistoryList(data.conversations);
+        if (latest.messages?.length) {
+          setMessages(latest.messages);
+          setConversationId(latest._id);
+        }
       }
     }).catch(() => {});
   }, []);
 
   useEffect(() => {
+    setShowHistory(false);
+    getCharacterConversations(character.uuid).then((data) => {
+      setHistoryList(data.conversations || []);
+    }).catch(() => {});
+  }, [character.uuid]);
+
+  useEffect(() => {
     if (messages.length > 0) {
       const timer = setTimeout(() => {
-        saveConversation(character.uuid, character.name, messages).catch(() => {});
+        saveConversation(character.uuid, character.name, messages, conversationId)
+          .then((data) => {
+            if (data.conversation?._id && !conversationId) {
+              setConversationId(data.conversation._id);
+            }
+          }).catch(() => {});
       }, 2000);
       return () => clearTimeout(timer);
     }
@@ -93,6 +117,97 @@ export default function Chat({ character, user, onBack }) {
     }
   }
 
+  function getVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    return (
+      voices.find((v) => v.lang.startsWith("fil") || v.lang.startsWith("tl")) ||
+      voices.find((v) => v.lang.startsWith("ja")) ||
+      voices.find((v) => v.lang.startsWith("en-US")) ||
+      voices[0] ||
+      null
+    );
+  }
+
+  async function speakWithTTS(text) {
+    if (!("speechSynthesis" in window)) return;
+    setIsSpeaking(true);
+    setMood(getMoodClass(text));
+    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.getVoices().length === 0) {
+      await new Promise((r) => { window.speechSynthesis.onvoiceschanged = r; });
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    const mood = getMoodClass(text);
+    switch (mood) {
+      case "happy": utterance.rate = 1.15; utterance.pitch = 1.2; break;
+      case "sad": utterance.rate = 0.85; utterance.pitch = 0.8; break;
+      case "angry": utterance.rate = 1.2; utterance.pitch = 0.9; break;
+      case "sexy": utterance.rate = 0.8; utterance.pitch = 0.85; break;
+      case "whisper": utterance.rate = 0.7; utterance.volume = 0.5; break;
+    }
+    utterance.voice = getVoice();
+    utterance.onend = () => { setIsSpeaking(false); setMood("normal"); };
+    utterance.onerror = () => { setIsSpeaking(false); setMood("normal"); };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function speakWithVoiceVox(text) {
+    try {
+      const activeSpeaker = voiceMode2 === "auto" ? character.uuid : forcedSpeaker;
+      const styleId = getStyleId(character.uuid, text, activeSpeaker);
+      if (!styleId) return;
+
+      setIsSpeaking(true);
+      setMood(getMoodClass(text));
+
+      const query = new URLSearchParams({
+        text: text,
+        speaker: styleId,
+      });
+
+      const audioRes = await fetch(
+        `http://localhost:50021/audio_query?${query}`,
+        { method: "POST" }
+      );
+      const audioQuery = await audioRes.json();
+
+      const synthRes = await fetch(
+        `http://localhost:50021/synthesis?speaker=${styleId}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(audioQuery),
+        }
+      );
+
+      if (!synthRes.ok) return;
+
+      const blob = await synthRes.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      await new Promise((resolve) => {
+        audio.onended = () => { URL.revokeObjectURL(url); setIsSpeaking(false); setMood("normal"); resolve(); };
+        audio.onerror = () => { URL.revokeObjectURL(url); setIsSpeaking(false); setMood("normal"); resolve(); };
+        audio.play();
+      });
+    } catch {
+      setIsSpeaking(false);
+    }
+  }
+
+  async function speakText(text) {
+    const mode = ttsEngine === "browser" ? "browser" : getTTSMode(text, forcedSpeaker);
+    if (mode === "browser") {
+      await speakWithTTS(text);
+    } else {
+      await speakWithVoiceVox(text);
+    }
+  }
+
   async function sendMessage(e) {
     e.preventDefault();
     if (!input.trim() || loading) return;
@@ -116,7 +231,7 @@ export default function Chat({ character, user, onBack }) {
       const response = await callAI(input);
       const aiMsg = { role: "assistant", content: response };
       setMessages((prev) => [...prev, aiMsg]);
-      speakWithTTS(response);
+      speakText(response);
     } catch (err) {
       const errMsg = {
         role: "assistant",
@@ -163,48 +278,26 @@ export default function Chat({ character, user, onBack }) {
     return data.choices?.[0]?.message?.content || "Sorry, wala akong masagot.";
   }
 
-  function getVoice() {
-    const voices = window.speechSynthesis.getVoices();
-    return (
-      voices.find((v) => v.lang.startsWith("fil") || v.lang.startsWith("tl")) ||
-      voices.find((v) => v.lang.startsWith("ja")) ||
-      voices.find((v) => v.lang.startsWith("en-US")) ||
-      voices[0]
-    );
+  function newChat() {
+    if (messages.length > 0) {
+      saveConversation(character.uuid, character.name, messages, conversationId).catch(() => {});
+    }
+    setMessages([]);
+    setConversationId(null);
+    setDisplayedText("");
+    getCharacterConversations(character.uuid).then((data) => {
+      setHistoryList(data.conversations || []);
+    }).catch(() => {});
   }
 
-  async function speakWithTTS(text) {
-    if (!("speechSynthesis" in window)) return;
-
-    setIsSpeaking(true);
-    setMood(getMoodClass(text));
-
-    window.speechSynthesis.cancel();
-
-    if (window.speechSynthesis.getVoices().length === 0) {
-      await new Promise((r) => { window.speechSynthesis.onvoiceschanged = r; });
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
-    const mood = getMoodClass(text);
-    switch (mood) {
-      case "happy": utterance.rate = 1.15; utterance.pitch = 1.2; break;
-      case "sad": utterance.rate = 0.85; utterance.pitch = 0.8; break;
-      case "angry": utterance.rate = 1.2; utterance.pitch = 0.9; break;
-      case "sexy": utterance.rate = 0.8; utterance.pitch = 0.85; break;
-      case "whisper": utterance.rate = 0.7; utterance.volume = 0.5; break;
-    }
-
-    utterance.voice = getVoice();
-
-    utterance.onend = () => { setIsSpeaking(false); setMood("normal"); };
-    utterance.onerror = () => { setIsSpeaking(false); setMood("normal"); };
-
-    window.speechSynthesis.speak(utterance);
+  function loadConversation(conv) {
+    getConversation(character.uuid, conv._id).then((data) => {
+      if (data.conversation) {
+        setMessages(data.conversation.messages || []);
+        setConversationId(data.conversation._id);
+        setDisplayedText("");
+      }
+    }).catch(() => {});
   }
 
   function startVoiceMode() {
@@ -354,7 +447,7 @@ export default function Chat({ character, user, onBack }) {
       const aiMsg = { role: "assistant", content: response };
       setMessages((prev) => [...prev, aiMsg]);
       setVoiceStatus("Nagsasalita...");
-      await speakWithTTS(response);
+      await speakText(response);
     } catch (err) {
       const aiMsg = {
         role: "assistant",
@@ -392,7 +485,7 @@ export default function Chat({ character, user, onBack }) {
       const aiMsg = { role: "assistant", content: response };
       setMessages((prev) => [...prev, aiMsg]);
       setVoiceStatus("Nagsasalita...");
-      await speakWithTTS(response);
+      await speakText(response);
     } catch (err) {
       const aiMsg = {
         role: "assistant",
@@ -426,6 +519,10 @@ export default function Chat({ character, user, onBack }) {
     return null;
   })();
 
+  const currentSpeaker = voiceMode2 === "auto"
+    ? voiceSpeakers.find((s) => s.uuid === character.uuid)
+    : voiceSpeakers.find((s) => s.uuid === forcedSpeaker);
+
   return (
     <div className="chat-screen">
       {/* HUD */}
@@ -445,11 +542,98 @@ export default function Chat({ character, user, onBack }) {
               <div className="relationship-fill" />
             </div>
           </div>
-          <button className="game-hud-back" onClick={onBack}>
-            ⬪ EXIT
-          </button>
+          <div className="game-hud-actions">
+            <button className="game-hud-btn" onClick={() => setShowVoicePanel(!showVoicePanel)} title="Voice Settings">
+              {ttsEngine === "browser" ? "🔊" : "🎙️"}
+            </button>
+            <button className="game-hud-btn" onClick={() => { newChat(); }} title="New Chat">
+              ✏️
+            </button>
+            <button className="game-hud-btn" onClick={() => {
+              getCharacterConversations(character.uuid).then((data) => {
+                setHistoryList(data.conversations || []);
+              }).catch(() => {});
+              setShowHistory(!showHistory);
+            }} title="Chat History">
+              📋
+            </button>
+            <button className="game-hud-back" onClick={onBack}>
+              ⬪ EXIT
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Voice Settings Panel */}
+      {showVoicePanel && (
+        <div className="voice-settings-overlay" onClick={() => setShowVoicePanel(false)}>
+          <div className="voice-settings-panel" onClick={(e) => e.stopPropagation()}>
+            <h3>Voice Settings</h3>
+
+            <div className="vs-section">
+              <label>TTS Engine</label>
+              <select value={ttsEngine} onChange={(e) => setTtsEngine(e.target.value)}>
+                <option value="voicevox">Auto (VoiceVox for JP, Browser for EN)</option>
+                <option value="browser">Browser TTS (English/Filipino)</option>
+              </select>
+            </div>
+
+            {ttsEngine !== "browser" && (
+              <>
+                <div className="vs-section">
+                  <label>Voice Mode</label>
+                  <select value={voiceMode2} onChange={(e) => setVoiceMode2(e.target.value)}>
+                    <option value="auto">Match Character Default</option>
+                    <option value="forced">Force Specific Voice</option>
+                  </select>
+                </div>
+
+                {voiceMode2 === "forced" && (
+                  <div className="vs-section">
+                    <label>VoiceVox Speaker</label>
+                    <select value={forcedSpeaker} onChange={(e) => setForcedSpeaker(e.target.value)}>
+                      {voiceSpeakers.map((s) => (
+                        <option key={s.uuid} value={s.uuid}>
+                          {s.name} ({s.nameJp})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="vs-info">
+              <small>
+                Current: <strong>{currentSpeaker?.name || character.name}</strong>
+                {ttsEngine === "browser" ? " (Browser TTS)" : ` (VoiceVox)`}
+              </small>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* History Sidebar */}
+      {showHistory && (
+        <div className="history-sidebar-overlay" onClick={() => setShowHistory(false)}>
+          <div className="history-sidebar" onClick={(e) => e.stopPropagation()}>
+            <h3>Chat History</h3>
+            {historyList.length === 0 && (
+              <p className="history-empty">No previous conversations</p>
+            )}
+            {historyList.map((conv) => (
+              <div
+                key={conv._id}
+                className={`history-item ${conv._id === conversationId ? "active" : ""}`}
+                onClick={() => { loadConversation(conv); setShowHistory(false); }}
+              >
+                <div className="history-title">{conv.title || `${character.name} chat`}</div>
+                <div className="history-date">{new Date(conv.createdAt).toLocaleDateString()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Portrait */}
       <div className="game-portrait-area">
@@ -464,6 +648,10 @@ export default function Chat({ character, user, onBack }) {
       <div className="game-dialogue-area">
         <div className="dialogue-box">
           <div className="dialogue-messages">
+            <div className="voice-indicator">
+              <span className="vi-dot" /> {ttsEngine === "browser" ? "Browser TTS" : `VoiceVox: ${currentSpeaker?.name || character.name}`}
+              {isSpeaking && <span className="vi-speaking"> SPEAKING...</span>}
+            </div>
             {messages.length === 0 && (
               <div className="welcome-msg">
                 <p>Kumusta! Ako si <strong>{character.name}</strong>. I'm so happy na kausap kita!</p>

@@ -52,13 +52,23 @@ export function getConversations() {
   return request("/conversations");
 }
 
-export function getConversation(characterId) {
+export function getCharacterConversations(characterId) {
   return request(`/conversations/${characterId}`);
 }
 
-export function saveConversation(characterId, characterName, messages) {
+export function getConversation(characterId, conversationId) {
+  return request(`/conversations/${characterId}/${conversationId}`);
+}
+
+export function saveConversation(characterId, characterName, messages, conversationId) {
   return request("/conversations/save", {
     method: "POST",
-    body: JSON.stringify({ characterId, characterName, messages }),
+    body: JSON.stringify({ characterId, characterName, messages, conversationId }),
+  });
+}
+
+export function deleteConversation(conversationId) {
+  return request(`/conversations/${conversationId}`, {
+    method: "DELETE",
   });
 }

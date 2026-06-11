@@ -432,6 +432,166 @@ body {
   color: #a78bfa;
 }
 
+.game-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-hud-btn {
+  background: none;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  color: rgba(167, 139, 250, 0.7);
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.game-hud-btn:hover {
+  background: rgba(167, 139, 250, 0.1);
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #a78bfa;
+}
+
+/* ============ VOICE SETTINGS ============ */
+
+.voice-settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-settings-panel {
+  background: linear-gradient(180deg, #1a1a2e, #16213e);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 400px;
+  color: #fff;
+}
+
+.voice-settings-panel h3 {
+  margin: 0 0 16px;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: #a78bfa;
+}
+
+.vs-section {
+  margin-bottom: 14px;
+}
+
+.vs-section label {
+  display: block;
+  font-size: 0.78rem;
+  color: rgba(160, 160, 184, 0.7);
+  margin-bottom: 4px;
+}
+
+.vs-section select {
+  width: 100%;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.82rem;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+}
+
+.vs-section select:focus {
+  border-color: rgba(167, 139, 250, 0.5);
+}
+
+.vs-info {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(167, 139, 250, 0.1);
+  border-radius: 8px;
+  text-align: center;
+  color: rgba(160, 160, 184, 0.8);
+  font-size: 0.78rem;
+}
+
+/* ============ HISTORY SIDEBAR ============ */
+
+.history-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.history-sidebar {
+  width: 320px;
+  max-width: 85vw;
+  height: 100%;
+  background: linear-gradient(180deg, #1a1a2e, #16213e);
+  border-left: 1px solid rgba(167, 139, 250, 0.2);
+  padding: 20px;
+  overflow-y: auto;
+  color: #fff;
+}
+
+.history-sidebar h3 {
+  margin: 0 0 16px;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: #a78bfa;
+}
+
+.history-empty {
+  color: rgba(106, 106, 128, 0.6);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 30px 0;
+}
+
+.history-item {
+  padding: 12px 14px;
+  border: 1px solid rgba(167, 139, 250, 0.1);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.history-item:hover {
+  background: rgba(167, 139, 250, 0.08);
+  border-color: rgba(167, 139, 250, 0.3);
+}
+
+.history-item.active {
+  background: rgba(167, 139, 250, 0.15);
+  border-color: rgba(167, 139, 250, 0.4);
+}
+
+.history-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-date {
+  font-size: 0.72rem;
+  color: rgba(106, 106, 128, 0.6);
+}
+
 /* Portrait Area - Left side */
 .game-portrait-area {
   flex: 1;
@@ -534,6 +694,42 @@ body {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.voice-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.65rem;
+  color: rgba(160, 160, 184, 0.45);
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 0.5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
+  margin-bottom: 4px;
+}
+
+.vi-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a78bfa;
+  animation: vi-pulse 2s ease-in-out infinite;
+}
+
+@keyframes vi-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.vi-speaking {
+  color: #f472b6;
+  animation: vi-blink 0.8s step-end infinite;
+}
+
+@keyframes vi-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 
 .dialogue-line {
@@ -801,9 +997,14 @@ body {
 
 /* ============ RESPONSIVE ============ */
 
-@media (max-width: 768px) {
+/* Tablet */
+@media (max-width: 1024px) {
+  .select-screen {
+    padding: 20px 24px;
+  }
+
   .character-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
   }
 
@@ -812,17 +1013,13 @@ body {
     height: 200px;
   }
 
-  .title {
-    font-size: 1.3rem;
-  }
-
   .game-main-portrait {
-    width: min(50vh, 300px);
-    height: min(50vh, 300px);
+    width: min(50vh, 350px);
+    height: min(50vh, 350px);
   }
 
   .game-hud {
-    padding: 0 12px;
+    padding: 0 16px;
   }
 
   .relationship-track {
@@ -830,9 +1027,377 @@ body {
   }
 }
 
+/* Mobile landscape + small tablet */
+@media (max-width: 768px) {
+  .select-screen {
+    padding: 16px;
+  }
+
+  .select-header {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .select-header-right {
+    padding-top: 0;
+  }
+
+  .title {
+    font-size: 1.3rem;
+    text-align: center;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .gender-tabs {
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    padding: 10px 24px;
+    font-size: 0.78rem;
+  }
+
+  .character-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .character-card {
+    padding: 14px 10px;
+  }
+
+  .portrait-wrapper {
+    width: 160px;
+    height: 160px;
+  }
+
+  .char-name {
+    font-size: 0.78rem;
+  }
+
+  .char-name-jp {
+    font-size: 0.55rem;
+  }
+
+  .select-hint {
+    font-size: 0.7rem;
+    padding: 5px 16px;
+  }
+
+  /* Chat - stack portrait on top, dialogue below */
+  .chat-screen {
+    flex-direction: column;
+  }
+
+  .game-portrait-area {
+    flex: none;
+    height: 40vh;
+    min-height: 200px;
+    margin-top: 50px;
+  }
+
+  .game-main-portrait {
+    width: min(35vh, 250px);
+    height: min(35vh, 250px);
+  }
+
+  .game-dialogue-area {
+    position: relative;
+    padding: 12px 12px 10px;
+    background: linear-gradient(0deg, rgba(10, 10, 26, 1) 70%, rgba(10, 10, 26, 0.9) 100%);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .dialogue-box {
+    padding: 14px 16px;
+    border-radius: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .dialogue-messages {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .voice-indicator {
+    font-size: 0.55rem;
+    padding-bottom: 5px;
+  }
+
+  .vi-dot {
+    width: 4px;
+    height: 4px;
+  }
+
+  .dialogue-text {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .dialogue-speaker {
+    font-size: 0.65rem;
+    min-width: 50px;
+  }
+
+  .game-hud {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .game-hud-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .game-hud-name {
+    font-size: 0.75rem;
+  }
+
+  .relationship-bar {
+    display: none;
+  }
+
+  .game-hud-actions {
+    gap: 4px;
+  }
+
+  .game-hud-btn {
+    font-size: 0.75rem;
+    padding: 4px 6px;
+  }
+
+  .game-hud-back {
+    font-size: 0.65rem;
+    padding: 4px 10px;
+  }
+
+  .game-input {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+
+  .game-voice-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .game-send-btn {
+    padding: 8px 14px;
+    font-size: 0.75rem;
+  }
+
+  .voice-card {
+    padding: 24px 20px;
+    gap: 12px;
+    border-radius: 18px;
+    width: 85vw;
+  }
+
+  .voice-portrait {
+    width: 130px;
+    height: 130px;
+  }
+
+  .voice-status {
+    font-size: 0.78rem;
+  }
+
+  .voice-timer {
+    font-size: 2.5rem;
+  }
+
+  .voice-wave {
+    height: 28px;
+  }
+
+  .voice-wave span {
+    width: 4px;
+  }
+
+  .voice-exit-btn {
+    padding: 8px 20px;
+    font-size: 0.75rem;
+  }
+
+  .voice-settings-panel {
+    padding: 20px;
+    width: 92%;
+  }
+
+  .history-sidebar {
+    width: 85vw;
+    max-width: 320px;
+    padding: 16px;
+  }
+
+  .welcome-msg {
+    padding: 12px 0;
+  }
+
+  .welcome-msg p {
+    font-size: 0.82rem;
+  }
+}
+
+/* Mobile portrait */
 @media (max-width: 480px) {
+  .select-screen {
+    padding: 12px;
+  }
+
+  .title {
+    font-size: 1.1rem;
+  }
+
   .character-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .portrait-wrapper {
+    width: 140px;
+    height: 140px;
+  }
+
+  .character-card {
+    padding: 10px 8px;
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .portrait-wrapper {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+  }
+
+  .portrait-overlay {
+    display: none;
+  }
+
+  .tab {
+    padding: 8px 16px;
+    font-size: 0.7rem;
+  }
+
+  .char-name {
+    font-size: 0.78rem;
+  }
+
+  .game-portrait-area {
+    height: 30vh;
+    min-height: 150px;
+    margin-top: 44px;
+  }
+
+  .game-main-portrait {
+    width: min(28vh, 180px);
+    height: min(28vh, 180px);
+  }
+
+  .game-hud {
+    height: 44px;
+    padding: 0 8px;
+  }
+
+  .game-hud-portrait {
+    width: 28px;
+    height: 28px;
+  }
+
+  .game-hud-name {
+    font-size: 0.68rem;
+  }
+
+  .game-hud-btn {
+    font-size: 0.68rem;
+    padding: 3px 5px;
+  }
+
+  .game-hud-back {
+    font-size: 0.6rem;
+    padding: 3px 8px;
+  }
+
+  .dialogue-box {
+    padding: 10px 12px;
+  }
+
+  .dialogue-speaker {
+    min-width: 40px;
+    font-size: 0.6rem;
+  }
+
+  .dialogue-text {
+    font-size: 0.8rem;
+  }
+
+  .game-input {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+
+  .game-voice-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+  }
+
+  .game-send-btn {
+    padding: 7px 12px;
+    font-size: 0.7rem;
+  }
+
+  .voice-portrait {
+    width: 100px;
+    height: 100px;
+  }
+
+  .voice-card {
+    padding: 16px 14px;
+  }
+
+  .voice-timer {
+    font-size: 2rem;
+  }
+
+  .voice-status {
+    font-size: 0.72rem;
+  }
+
+  .voice-settings-panel {
+    padding: 16px;
+  }
+
+  .vs-section select {
+    font-size: 0.78rem;
+    padding: 7px 8px;
+  }
+
+  .auth-card {
+    padding: 28px 20px;
+  }
+
+  .auth-title {
+    font-size: 1.3rem;
   }
 }
 
