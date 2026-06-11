@@ -29,7 +29,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use((_req, res, next) => {
-  connectDB().then(next).catch(next);
+  connectDB().then(() => next()).catch(next);
 });
 
 app.use("/api/auth", authRoutes);
